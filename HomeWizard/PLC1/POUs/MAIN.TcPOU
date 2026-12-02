@@ -1,0 +1,121 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="MAIN" Id="{39a14092-9663-49e0-8795-7e0a3bed3199}" SpecialFunc="None">
+    <Declaration><![CDATA[PROGRAM MAIN
+VAR
+	FB_EnvLoader : FB_EnvLoader;
+
+    fbClient   : FB_IotHttpClient := (nHostPort := 80,
+                                      bKeepAlive := TRUE,
+                                      tConnectionTimeout := T#5S);
+    fbRequest  : FB_IotHttpRequest;
+    fbJson     : FB_JsonDomParser;
+    jDoc       : SJsonValue;
+
+    stP1       : ST_P1Data;
+    bEnable    : BOOL := TRUE;
+    tonPoll    : TON;
+    nState     : INT := 0;
+
+    nOkCount   : UDINT;
+    nErrCount  : UDINT;
+    nLastHttp  : UINT;
+	eMainSTM 	:   (LOAD_ENV, INIT, APPLICATION);
+
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[CASE eMainSTM OF
+	LOAD_ENV:
+		FB_EnvLoader();
+		IF NOT FB_EnvLoader.Busy THEN
+			IF FB_EnvLoader.Error THEN
+				;
+			ELSE
+				eMainSTM := INIT;
+			END_IF
+		END_IF
+	INIT:
+		fbClient.sHostName := FB_EnvLoader.sHostName;
+		eMainSTM := APPLICATION;
+	APPLICATION:
+		// Must be called cyclically for every client instance
+		fbClient.Execute();
+		
+		// Poll every 2 s while idle and the client is configured
+		tonPoll(IN := (nState = 0) AND bEnable AND fbClient.bConfigured, PT := T#2S);
+		
+		CASE nState OF
+		0:  // idle -> send GET
+			IF tonPoll.Q THEN
+				IF fbRequest.SendRequest(sUri         := '/api/v1/data',
+										 fbClient     := fbClient,
+										 eRequestType := ETcIotHttpRequestType.HTTP_GET,
+										 pContent     := 0,
+										 nContentSize := 0,
+										 fbHeader     := 0) THEN
+					nState := 10;
+				ELSE
+					nErrCount := nErrCount + 1;
+				END_IF
+			END_IF
+		
+		10: // wait for response
+			IF NOT fbRequest.bBusy THEN
+				nLastHttp := fbRequest.nStatusCode;
+				IF fbRequest.bError OR (fbRequest.nStatusCode <> 200) THEN
+					stP1.bValid := FALSE;
+					nErrCount := nErrCount + 1;
+					nState := 0;
+				ELSE
+					jDoc := fbRequest.GetJsonDomContent(fbJson);
+					IF jDoc <> 0 THEN
+						nState := 20;
+					ELSE
+						stP1.bValid := FALSE;
+						nErrCount := nErrCount + 1;
+						nState := 0;
+					END_IF
+				END_IF
+			END_IF
+		
+		20: // JSON -> struct
+			stP1.sWifiSsid         := F_P1GetString(fbJson, jDoc, 'wifi_ssid');
+			stP1.nWifiStrength     := F_P1GetDint  (fbJson, jDoc, 'wifi_strength');
+			stP1.nSmrVersion       := F_P1GetDint  (fbJson, jDoc, 'smr_version');
+			stP1.sMeterModel       := F_P1GetString(fbJson, jDoc, 'meter_model');
+			stP1.sUniqueId         := F_P1GetString(fbJson, jDoc, 'unique_id');
+			stP1.nActiveTariff     := F_P1GetDint  (fbJson, jDoc, 'active_tariff');
+		
+			stP1.fImportTotal_kWh  := F_P1GetLreal (fbJson, jDoc, 'total_power_import_kwh');
+			stP1.fImportT1_kWh     := F_P1GetLreal (fbJson, jDoc, 'total_power_import_t1_kwh');
+			stP1.fImportT2_kWh     := F_P1GetLreal (fbJson, jDoc, 'total_power_import_t2_kwh');
+			stP1.fExportTotal_kWh  := F_P1GetLreal (fbJson, jDoc, 'total_power_export_kwh');
+			stP1.fExportT1_kWh     := F_P1GetLreal (fbJson, jDoc, 'total_power_export_t1_kwh');
+			stP1.fExportT2_kWh     := F_P1GetLreal (fbJson, jDoc, 'total_power_export_t2_kwh');
+		
+			stP1.nActivePower_W    := F_P1GetDint  (fbJson, jDoc, 'active_power_w');
+			stP1.nActivePowerL1_W  := F_P1GetDint  (fbJson, jDoc, 'active_power_l1_w');
+			stP1.fVoltageL1_V      := F_P1GetLreal (fbJson, jDoc, 'active_voltage_l1_v');
+			stP1.fCurrent_A        := F_P1GetLreal (fbJson, jDoc, 'active_current_a');
+			stP1.fCurrentL1_A      := F_P1GetLreal (fbJson, jDoc, 'active_current_l1_a');
+			stP1.nPowerAverage_W   := F_P1GetDint  (fbJson, jDoc, 'active_power_average_w');
+		
+			// Note: the API really spells it "montly_..."
+			stP1.nMonthlyPeak_W    := F_P1GetDint  (fbJson, jDoc, 'montly_power_peak_w');
+			stP1.nMonthlyPeakTs    := F_P1GetLint  (fbJson, jDoc, 'montly_power_peak_timestamp');
+		
+			stP1.fGas_m3           := F_P1GetLreal (fbJson, jDoc, 'total_gas_m3');
+			stP1.nGasTs            := F_P1GetLint  (fbJson, jDoc, 'gas_timestamp');
+			stP1.sGasUniqueId      := F_P1GetString(fbJson, jDoc, 'gas_unique_id');
+		
+			stP1.bValid := TRUE;
+			nOkCount    := nOkCount + 1;
+			nState      := 0;
+		END_CASE
+END_CASE
+
+]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

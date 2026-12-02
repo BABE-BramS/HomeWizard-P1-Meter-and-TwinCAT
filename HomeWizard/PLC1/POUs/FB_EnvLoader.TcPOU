@@ -1,0 +1,52 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_EnvLoader" Id="{b07f845f-1641-4b94-9056-4c17eb458742}" SpecialFunc="None">
+    <Declaration><![CDATA[FUNCTION_BLOCK FB_EnvLoader
+VAR_INPUT
+END_VAR
+VAR_OUTPUT
+	Done : BOOL := FALSE;
+	Busy : BOOL := FALSE;
+	Error: BOOL := FALSE;
+	sHostName : STRING(255);
+END_VAR
+VAR
+	fbJson          : FB_JsonDomParser;
+
+    jsonRoot        : SJsonValue;
+	jDoc       : SJsonValue;
+
+    bLoadFile       : BOOL := TRUE;
+    nIndex          : UINT;
+	hr : HRESULT;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[(* Execute once after PLC startup *)
+IF bLoadFile AND NOT Done THEN
+	Busy := TRUE;
+    (* The method loads and parses the JSON file.
+       bLoadFile becomes FALSE after the operation is complete. *)
+    fbJson.LoadDocumentFromFile(
+        'C:\Secrets\env.json',
+        bLoadFile,hrErrorCode=>  hr
+    );
+	IF  FAILED(hr) THEN
+		Error := TRUE;
+		Done := TRUE;
+		Busy := FALSE;
+	ELSE
+		IF NOT bLoadFile THEN
+			jsonRoot := fbJson.GetDocumentRoot();
+			sHostName:= F_P1GetString(fbJson, jsonRoot, 'sHostName');
+	
+			Done := TRUE;
+			Busy := FALSE;
+		END_IF
+	END_IF
+
+
+END_IF]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

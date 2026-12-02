@@ -1,0 +1,23 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="F_P1GetDint" Id="{1b449b52-f7be-49eb-8cff-5637e7dc9063}" SpecialFunc="None">
+    <Declaration><![CDATA[FUNCTION F_P1GetDint : DINT
+VAR_INPUT
+    fbJson : REFERENCE TO FB_JsonDomParser;
+    jDoc   : SJsonValue;
+END_VAR
+VAR_IN_OUT CONSTANT
+    sKey   : STRING;
+END_VAR
+VAR
+    jVal   : SJsonValue;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[jVal := fbJson.FindMember(jDoc, sKey);
+IF jVal <> 0 THEN
+    F_P1GetDint := fbJson.GetInt(jVal);
+END_IF]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

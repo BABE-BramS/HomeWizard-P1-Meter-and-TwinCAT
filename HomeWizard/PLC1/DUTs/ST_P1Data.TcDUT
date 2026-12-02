@@ -1,0 +1,38 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <DUT Name="ST_P1Data" Id="{464a53d9-4f79-47e0-a854-2cabfb0c46ab}">
+    <Declaration><![CDATA[TYPE ST_P1Data :
+STRUCT
+    bValid                : BOOL;       // set after a successful parse
+    sWifiSsid             : STRING(32);
+    nWifiStrength         : DINT;
+    nSmrVersion           : DINT;
+    sMeterModel           : STRING(40);
+    sUniqueId             : STRING(60); // hex-encoded ASCII, kept raw
+    nActiveTariff         : DINT;
+
+    // Counters as LREAL: REAL has too few digits for 3821.470 kWh
+    fImportTotal_kWh      : LREAL;
+    fImportT1_kWh         : LREAL;
+    fImportT2_kWh         : LREAL;
+    fExportTotal_kWh      : LREAL;
+    fExportT1_kWh         : LREAL;
+    fExportT2_kWh         : LREAL;
+
+    nActivePower_W        : DINT;       // signed
+    nActivePowerL1_W      : DINT;
+    fVoltageL1_V          : LREAL;
+    fCurrent_A            : LREAL;
+    fCurrentL1_A          : LREAL;
+    nPowerAverage_W       : DINT;       // current 15-min window
+    nMonthlyPeak_W        : DINT;
+    nMonthlyPeakTs        : LINT;       // raw YYMMDDhhmmss, too big for DINT
+
+    fGas_m3               : LREAL;
+    nGasTs                : LINT;       // raw YYMMDDhhmmss
+    sGasUniqueId          : STRING(60);
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

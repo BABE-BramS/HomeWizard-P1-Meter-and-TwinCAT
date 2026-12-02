@@ -1,0 +1,9 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <GVL Name="GVL_EnvironmentVars" Id="{e623c31a-47c1-4390-8fb2-7ec6ddd4f302}">
+    <Declaration><![CDATA[{attribute 'qualified_only'}
+VAR_GLOBAL
+	sHostName : STRING(255);
+END_VAR]]></Declaration>
+  </GVL>
+</TcPlcObject>

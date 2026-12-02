@@ -1,0 +1,22 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="F_P1GetString" Id="{0b0068e3-545b-44e1-a0bf-fd7a9b81422d}" SpecialFunc="None">
+    <Declaration><![CDATA[FUNCTION F_P1GetString : STRING(255)
+VAR_INPUT
+    fbJson : REFERENCE TO FB_JsonDomParser;
+    jDoc   : SJsonValue;
+END_VAR
+VAR_IN_OUT CONSTANT
+    sKey   : STRING;
+END_VAR
+VAR
+    jVal   : SJsonValue;
+END_VAR]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[jVal := fbJson.FindMember(jDoc, sKey);
+IF jVal <> 0 THEN
+    F_P1GetString := fbJson.GetString(jVal);
+END_IF]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>
